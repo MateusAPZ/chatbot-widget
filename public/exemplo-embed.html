@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exemplo de Site Externo com o Chatbot Widget</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      margin: 0;
+      padding: 40px 20px;
+      background: #f8fafc;
+      color: #1e293b;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 32px;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    }
+    h1 { color: #0f172a; margin-top: 0; }
+    code { background: #f1f5f9; padding: 3px 6px; border-radius: 4px; font-size: 0.9em; }
+    pre { background: #0f172a; color: #f8fafc; padding: 16px; border-radius: 8px; overflow-x: auto; }
+    .badge {
+      display: inline-block;
+      background: #10b981;
+      color: #ffffff;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 0.8em;
+      font-weight: bold;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <span class="badge">Site de Exemplo</span>
+    <h1>Prefeitura de Piraí - Portal do Cidadão</h1>
+    <p>Este é um exemplo de página externa (portal de notícias, intranet, site da prefeitura ou aplicativo web) que inclui o <strong>Chatbot Widget</strong>.</p>
+
+    <h2>Como embutir no seu site?</h2>
+    <p>Basta colar a tag de script abaixo antes do fechamento da tag <code>&lt;/body&gt;</code>:</p>
+
+    <pre><code>&lt;!-- Chatbot Widget --&gt;
+&lt;script
+  src="/widget.js"
+  data-api="http://localhost:5277"
+&gt;&lt;/script&gt;</code></pre>
+
+    <p>Ou, se preferir embutir diretamente dentro do layout da sua página via iframe:</p>
+
+    <pre><code>&lt;iframe
+  src="/?embed=true"
+  width="100%"
+  height="600"
+  frameborder="0"
+  style="border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);"
+&gt;&lt;/iframe&gt;</code></pre>
+
+    <p style="margin-top: 30px; color: #64748b; font-size: 0.9em;">
+      👉 Observe o botão flutuante verde de robô no canto inferior direito da tela. Clique nele para abrir o atendimento!
+    </p>
+  </div>
+
+  <!-- Carrega o widget flutuante de exemplo -->
+  <script src="/widget.js" data-api="http://localhost:5277"></script>
+</body>
+</html>
