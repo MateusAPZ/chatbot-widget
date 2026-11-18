@@ -83,11 +83,28 @@ export const widgetApi = {
     telefone: string,
     fluxoId?: number | null
   ): Promise<RespostaBot> {
-    const res = await apiClient.post('/simulador/iniciar', {
-      telefone,
-      fluxoId: fluxoId || undefined
-    });
-    return res.data;
+    try {
+      const res = await apiClient.post('/simulador/iniciar', {
+        telefone,
+        fluxoId: fluxoId || undefined
+      });
+      return res.data;
+    } catch (err: any) {
+      // Fallback público via webhook simulado da API
+      try {
+        const fallback = await apiClient.post('/testes/webhook-simulado', {
+          telefone,
+          texto: 'menu',
+          nome: 'Visitante Web'
+        });
+        if (fallback.data?.respostaBot) {
+          return fallback.data.respostaBot;
+        }
+      } catch (e) {
+        // Ignora e repassa o erro original
+      }
+      throw err;
+    }
   },
 
   // Envia a mensagem do visitante para o fluxo do Chatbot Studio
@@ -96,10 +113,27 @@ export const widgetApi = {
     telefone: string,
     texto: string
   ): Promise<RespostaBot> {
-    const res = await apiClient.post('/simulador/mensagem', {
-      telefone,
-      texto
-    });
-    return res.data;
+    try {
+      const res = await apiClient.post('/simulador/mensagem', {
+        telefone,
+        texto
+      });
+      return res.data;
+    } catch (err: any) {
+      // Fallback público via webhook simulado da API
+      try {
+        const fallback = await apiClient.post('/testes/webhook-simulado', {
+          telefone,
+          texto,
+          nome: 'Visitante Web'
+        });
+        if (fallback.data?.respostaBot) {
+          return fallback.data.respostaBot;
+        }
+      } catch (e) {
+        // Ignora e repassa o erro original
+      }
+      throw err;
+    }
   }
 };
