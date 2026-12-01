@@ -10,15 +10,22 @@ export interface RespostaBot {
   mensagens: string[];
   opcoes: string[];
   noId?: number | null;
+  noAtualId?: number | null;
   protocolo?: string;
   finalizado?: boolean;
   entradaInvalida?: boolean;
+  emAtendimentoHumano?: boolean;
+  aguardandoNome?: boolean;
+  nomeVisitante?: string | null;
+  canal?: string;
+  sessionId?: string;
   erro?: string;
 }
 
 export interface FluxoResumo {
   id: number;
   nome: string;
+  canal?: 'whatsapp' | 'site';
   status: boolean;
   ehPadrao: boolean;
 }

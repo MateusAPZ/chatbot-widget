@@ -9,6 +9,8 @@ import {
   createApiClient,
   getSessaoVisitante,
   resetarSessaoVisitante,
+  getNomeVisitanteSalvo,
+  salvarNomeVisitante,
   widgetApi
 } from '../api';
 import { AlertCircle, RefreshCw, Loader2 } from 'lucide-react';
@@ -42,8 +44,10 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [fluxoAtivoId, setFluxoAtivoId] = useState<number | null>(fluxoIdEspecifico);
+  const [emAtendimentoHumano, setEmAtendimentoHumano] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const ultimoIdHistoricoRef = useRef<number>(0);
   const apiBaseUrl = getApiBaseUrl();
   const apiClient = useRef(createApiClient(apiBaseUrl)).current;
 
@@ -81,14 +85,17 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
     }
   };
 
-  // Inicializa o atendimento
+  // Inicializa o atendimento (sempre canal='site', reaproveitando nome do sessionStorage)
   const inicializarChat = async (forcarNovoAtendimento = false) => {
     setCarregando(true);
     setErro(null);
+    setEmAtendimentoHumano(false);
 
-    const telefoneSessao = forcarNovoAtendimento
-      ? resetarSessaoVisitante()
+    const sessionId = forcarNovoAtendimento
+      ? resetarSessaoVisitante(false)
       : getSessaoVisitante();
+
+    const nomeSalvo = getNomeVisitanteSalvo();
 
     if (forcarNovoAtendimento) {
       setMensagens([]);
@@ -96,7 +103,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
     }
 
     try {
-      // 1. Resolve o ID do fluxo (especificado ou ativo do Chatbot Studio)
+      // 1. Resolve o ID do fluxo do canal Site
       let idFluxo = fluxoIdEspecifico || fluxoAtivoId;
       if (!idFluxo) {
         const info = await widgetApi.obterFluxoAtivo(apiClient);
@@ -104,17 +111,22 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
         setFluxoAtivoId(idFluxo);
       }
 
-      // 2. Inicia o atendimento usando a API pública do Chatbot Studio
+      // 2. Inicia o atendimento enviando canal='site' e o nome salvo no sessionStorage (se houver)
       const resposta: RespostaBot = await widgetApi.iniciarAtendimento(
         apiClient,
-        telefoneSessao,
-        idFluxo
+        sessionId,
+        idFluxo,
+        nomeSalvo
       );
 
       if (resposta.sucesso) {
+        if (resposta.nomeVisitante) {
+          salvarNomeVisitante(resposta.nomeVisitante);
+        }
+        setEmAtendimentoHumano(Boolean(resposta.emAtendimentoHumano));
         setCarregando(false);
         await exibirRespostasBot(resposta.mensagens);
-        setOpcoes(resposta.finalizado ? [] : (resposta.opcoes || []));
+        setOpcoes(resposta.finalizado || resposta.aguardandoNome ? [] : (resposta.opcoes || []));
       } else {
         setErro(resposta.erro || 'Não foi possível carregar o fluxo de atendimento.');
         setCarregando(false);
@@ -134,12 +146,47 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
     inicializarChat(false);
   }, []);
 
+  // Polling de mensagens do funcionário quando em atendimento humano
+  useEffect(() => {
+    if (!emAtendimentoHumano) return;
+    const sessionId = getSessaoVisitante();
+    const interval = setInterval(async () => {
+      try {
+        const hist = await widgetApi.obterHistorico(apiClient, sessionId);
+        if (hist.sucesso && Array.isArray(hist.mensagens)) {
+          const novasFuncionario = hist.mensagens.filter(
+            m => m.remetente === 'funcionario' && m.id > ultimoIdHistoricoRef.current
+          );
+          if (novasFuncionario.length > 0) {
+            ultimoIdHistoricoRef.current = novasFuncionario[novasFuncionario.length - 1].id;
+            setMensagens(prev => [
+              ...prev,
+              ...novasFuncionario.map(m => ({
+                id: `func-${m.id}`,
+                remetente: 'bot' as const,
+                texto: m.conteudo,
+                hora: m.data
+              }))
+            ]);
+          }
+          if (hist.emAtendimentoHumano === false) {
+            setEmAtendimentoHumano(false);
+          }
+        }
+      } catch {
+        // Silencioso
+      }
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [emAtendimentoHumano, apiClient]);
+
   // Enviar mensagem
   const handleEnviar = async (textoDigitado: string) => {
     const texto = textoDigitado.trim();
     if (!texto || enviando) return;
 
-    const telefoneSessao = getSessaoVisitante();
+    const sessionId = getSessaoVisitante();
+    const nomeSalvo = getNomeVisitanteSalvo();
 
     // Adiciona a mensagem do usuário imediatamente na tela
     setMensagens(prev => [
@@ -155,18 +202,25 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
     setEnviando(true);
 
     try {
-      const resposta = await widgetApi.enviarMensagem(apiClient, telefoneSessao, texto);
+      const resposta = await widgetApi.enviarMensagem(apiClient, sessionId, texto, nomeSalvo);
+
+      if (resposta.nomeVisitante) {
+        salvarNomeVisitante(resposta.nomeVisitante);
+      }
+      if (resposta.emAtendimentoHumano !== undefined) {
+        setEmAtendimentoHumano(Boolean(resposta.emAtendimentoHumano));
+      }
 
       if (resposta.sucesso) {
         await exibirRespostasBot(resposta.mensagens);
-        setOpcoes(resposta.finalizado ? [] : (resposta.opcoes || []));
+        setOpcoes(resposta.finalizado || resposta.aguardandoNome ? [] : (resposta.opcoes || []));
       } else {
         await exibirRespostasBot(
           resposta.mensagens?.length
             ? resposta.mensagens
             : ['Desculpe, ocorreu uma instabilidade ao processar sua resposta.']
         );
-        setOpcoes(resposta.opcoes || []);
+        setOpcoes(resposta.aguardandoNome ? [] : (resposta.opcoes || []));
       }
     } catch (err: any) {
       console.error('Erro ao enviar mensagem:', err);

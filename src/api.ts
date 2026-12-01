@@ -1,31 +1,29 @@
 import axios from 'axios';
-import { FluxoResumo, RespostaBot, WidgetConfig } from './types';
+import { FluxoResumo, RespostaBot } from './types';
+
+const CHAVE_SESSAO = 'chatbot_widget_session_id';
+const CHAVE_NOME = 'chatbot_widget_nome_visitante';
 
 // Detecta a URL base da API do Chatbot Studio
 export function getApiBaseUrl(): string {
-  // 1. Parâmetro na URL da janela (?apiUrl=... ou ?api=...)
   if (typeof window !== 'undefined') {
     const params = new URLSearchParams(window.location.search);
     const paramUrl = params.get('apiUrl') || params.get('api');
     if (paramUrl) return paramUrl.replace(/\/+$/, '');
 
-    // 2. Variável global injetada por script embed
     const win = window as any;
     if (win.CHATBOT_WIDGET_CONFIG?.apiUrl) {
       return win.CHATBOT_WIDGET_CONFIG.apiUrl.replace(/\/+$/, '');
     }
   }
 
-  // 3. Variável de ambiente do Vite
   const envUrl = import.meta.env.VITE_API_URL;
   if (envUrl) return envUrl.replace(/\/+$/, '');
 
-  // 4. Se estiver rodando na mesma origem
   if (typeof window !== 'undefined' && window.location.port !== '3000' && window.location.port !== '5173') {
     return window.location.origin;
   }
 
-  // 5. Fallback padrão de desenvolvimento para o backend do Chatbot Studio
   return 'http://localhost:5277';
 }
 
@@ -41,99 +39,109 @@ export function createApiClient(baseUrl: string) {
   });
 }
 
-// Obtém ou gera um identificador único de sessão para o visitante do site
+// Obtém ou gera um session_id anônimo do visitante (no sessionStorage)
 export function getSessaoVisitante(): string {
-  const chave = 'chatbot_widget_sessao_id';
-  let id = localStorage.getItem(chave);
+  let id = sessionStorage.getItem(CHAVE_SESSAO);
   if (!id) {
-    const random = Math.floor(10000000 + Math.random() * 90000000);
-    id = `55249${random}`;
-    localStorage.setItem(chave, id);
+    const random = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    id = `site_${random}`;
+    sessionStorage.setItem(CHAVE_SESSAO, id);
   }
   return id;
 }
 
-// Reseta a sessão gerando um novo número de atendimento
-export function resetarSessaoVisitante(): string {
-  const chave = 'chatbot_widget_sessao_id';
-  const random = Math.floor(10000000 + Math.random() * 90000000);
-  const id = `55249${random}`;
-  localStorage.setItem(chave, id);
+// Reseta a sessão (mantém ou limpa o nome conforme parâmetro)
+export function resetarSessaoVisitante(limparNome = false): string {
+  const random = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const id = `site_${random}`;
+  sessionStorage.setItem(CHAVE_SESSAO, id);
+  if (limparNome) {
+    sessionStorage.removeItem(CHAVE_NOME);
+  }
   return id;
 }
 
-// Serviços da API pública do Chatbot Studio
+// Lê o nome salvo do visitante no sessionStorage
+export function getNomeVisitanteSalvo(): string | null {
+  try {
+    const nome = sessionStorage.getItem(CHAVE_NOME);
+    return nome && nome.trim().length >= 2 ? nome.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+// Salva o nome do visitante no sessionStorage
+export function salvarNomeVisitante(nome: string): void {
+  try {
+    if (nome && nome.trim().length >= 2) {
+      sessionStorage.setItem(CHAVE_NOME, nome.trim());
+    }
+  } catch {
+    // Ignora se sessionStorage estiver bloqueado
+  }
+}
+
+// Serviços da API pública do Widget do Site (sempre canal='site')
 export const widgetApi = {
-  // Busca o fluxo padrão ativo publicado no Chatbot Studio
   async obterFluxoAtivo(apiClient: ReturnType<typeof createApiClient>): Promise<{ fluxoId: number | null; fluxos: FluxoResumo[] }> {
     try {
-      const res = await apiClient.get('/simulador/fluxos');
-      const fluxos: FluxoResumo[] = res.data.fluxos || [];
-      const fluxoPadrao = res.data.fluxoSelecionado || fluxos.find(f => f.ehPadrao)?.id || (fluxos.length > 0 ? fluxos[0].id : null);
-      return { fluxoId: fluxoPadrao, fluxos };
+      const res = await apiClient.get('/widget/fluxo');
+      return {
+        fluxoId: res.data.fluxoId || null,
+        fluxos: res.data.fluxos || []
+      };
     } catch (err: any) {
-      console.warn('Não foi possível obter lista de fluxos ativos:', err.message);
+      console.warn('Não foi possível obter fluxo do canal Site:', err.message);
       return { fluxoId: null, fluxos: [] };
     }
   },
 
-  // Inicia o atendimento usando o fluxo ativo
+  // Inicia o atendimento no canal 'site', enviando o nome salvo no sessionStorage se já existir
   async iniciarAtendimento(
     apiClient: ReturnType<typeof createApiClient>,
-    telefone: string,
-    fluxoId?: number | null
+    sessionId: string,
+    fluxoId?: number | null,
+    nomeVisitante?: string | null
   ): Promise<RespostaBot> {
-    try {
-      const res = await apiClient.post('/simulador/iniciar', {
-        telefone,
-        fluxoId: fluxoId || undefined
-      });
-      return res.data;
-    } catch (err: any) {
-      // Fallback público via webhook simulado da API
-      try {
-        const fallback = await apiClient.post('/testes/webhook-simulado', {
-          telefone,
-          texto: 'menu',
-          nome: 'Visitante Web'
-        });
-        if (fallback.data?.respostaBot) {
-          return fallback.data.respostaBot;
-        }
-      } catch (e) {
-        // Ignora e repassa o erro original
-      }
-      throw err;
-    }
+    const res = await apiClient.post('/widget/iniciar', {
+      sessionId,
+      canal: 'site',
+      token: 'widget-site-publico',
+      fluxoId: fluxoId || undefined,
+      nomeVisitante: nomeVisitante || undefined
+    });
+    return res.data;
   },
 
-  // Envia a mensagem do visitante para o fluxo do Chatbot Studio
+  // Envia a mensagem do visitante sempre com canal='site'
   async enviarMensagem(
     apiClient: ReturnType<typeof createApiClient>,
-    telefone: string,
-    texto: string
+    sessionId: string,
+    texto: string,
+    nomeVisitante?: string | null
   ): Promise<RespostaBot> {
-    try {
-      const res = await apiClient.post('/simulador/mensagem', {
-        telefone,
-        texto
-      });
-      return res.data;
-    } catch (err: any) {
-      // Fallback público via webhook simulado da API
-      try {
-        const fallback = await apiClient.post('/testes/webhook-simulado', {
-          telefone,
-          texto,
-          nome: 'Visitante Web'
-        });
-        if (fallback.data?.respostaBot) {
-          return fallback.data.respostaBot;
-        }
-      } catch (e) {
-        // Ignora e repassa o erro original
-      }
-      throw err;
-    }
+    const res = await apiClient.post('/widget/mensagem', {
+      sessionId,
+      canal: 'site',
+      token: 'widget-site-publico',
+      texto,
+      nomeVisitante: nomeVisitante || undefined
+    });
+    return res.data;
+  },
+
+  // Busca histórico da sessão do site (para receber respostas de funcionário em tempo real)
+  async obterHistorico(
+    apiClient: ReturnType<typeof createApiClient>,
+    sessionId: string
+  ): Promise<{
+    sucesso: boolean;
+    emAtendimentoHumano?: boolean;
+    nomeVisitante?: string | null;
+    mensagens: { id: number; direcao: 'entrada' | 'saida'; remetente: string; conteudo: string; data: string }[];
+  }> {
+    const res = await apiClient.get(`/widget/historico/${encodeURIComponent(sessionId)}`);
+    return res.data;
   }
 };
