@@ -72,17 +72,17 @@
   iframe.style.transform = 'scale(0.92) translateY(20px)';
   iframe.style.overflow = 'hidden';
 
-  // Botão flutuante (bolha azul saúde)
+  // Botão flutuante (bolha verde estilo WhatsApp)
   const button = document.createElement('button');
   button.type = 'button';
   button.setAttribute('aria-label', 'Abrir chat de atendimento');
   button.style.width = '60px';
   button.style.height = '60px';
   button.style.borderRadius = '50%';
-  button.style.backgroundColor = '#0E7490';
+  button.style.backgroundColor = '#25D366';
   button.style.color = '#FFFFFF';
   button.style.border = '2px solid #FFFFFF';
-  button.style.boxShadow = '0 10px 25px rgba(14, 116, 144, 0.35)';
+  button.style.boxShadow = '0 10px 25px rgba(37, 211, 102, 0.42)';
   button.style.cursor = 'pointer';
   button.style.display = 'flex';
   button.style.alignItems = 'center';
