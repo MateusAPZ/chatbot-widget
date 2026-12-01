@@ -6,11 +6,10 @@ interface ChatMessageProps {
 }
 
 // Formata texto simples com suporte a *negrito*, _itálico_ e quebras de linha
-function formatarTextoMarkdown(texto: string): React.ReactNode {
+function formatarTextoMarkdown(texto: string, isBot: boolean): React.ReactNode {
   const linhas = texto.split('\n');
 
   return linhas.map((linha, linhaIdx) => {
-    // Processa tokens de negrito (*texto*) e itálico (_texto_)
     const partes: React.ReactNode[] = [];
     const regex = /(\*[^*]+\*|_[^_]+_)/g;
     let ultimoIndex = 0;
@@ -24,13 +23,19 @@ function formatarTextoMarkdown(texto: string): React.ReactNode {
       const token = match[0];
       if (token.startsWith('*') && token.endsWith('*')) {
         partes.push(
-          <strong key={`${linhaIdx}-${match.index}`} className="font-semibold text-white">
+          <strong
+            key={`${linhaIdx}-${match.index}`}
+            className={`font-semibold ${isBot ? 'text-[#0F2A2E]' : 'text-white'}`}
+          >
             {token.slice(1, -1)}
           </strong>
         );
       } else if (token.startsWith('_') && token.endsWith('_')) {
         partes.push(
-          <em key={`${linhaIdx}-${match.index}`} className="italic text-gray-300">
+          <em
+            key={`${linhaIdx}-${match.index}`}
+            className={`italic ${isBot ? 'text-[#475569]' : 'text-[#E0F2FE]'}`}
+          >
             {token.slice(1, -1)}
           </em>
         );
@@ -58,18 +63,18 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({ mensagem }) => {
   return (
     <div className={`flex w-full ${isBot ? 'justify-start' : 'justify-end'} animate-message-in`}>
       <div
-        className={`relative max-w-[88%] sm:max-w-[80%] px-4 py-2.5 rounded-2xl shadow-md text-sm leading-relaxed ${
+        className={`relative max-w-[88%] sm:max-w-[80%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
           isBot
-            ? 'bg-[#1c2433] text-gray-100 rounded-tl-sm border border-white/5'
-            : 'bg-[#005c4b] text-white rounded-tr-sm'
+            ? 'bg-white text-[#1E293B] rounded-tl-sm border border-[#DCEDEE] shadow-sm'
+            : 'bg-[#0E7490] text-white rounded-tr-sm shadow-sm'
         }`}
       >
         <div className="break-words select-text font-normal">
-          {formatarTextoMarkdown(mensagem.texto)}
+          {formatarTextoMarkdown(mensagem.texto, isBot)}
         </div>
         <div
           className={`text-[10px] mt-1 text-right select-none ${
-            isBot ? 'text-gray-400 opacity-60' : 'text-emerald-100 opacity-70'
+            isBot ? 'text-[#64748B]' : 'text-[#E0F2FE]'
           }`}
         >
           {mensagem.hora}

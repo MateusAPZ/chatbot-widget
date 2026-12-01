@@ -50,7 +50,7 @@
   container.style.zIndex = '999999';
   container.style.fontFamily = 'system-ui, -apple-system, sans-serif';
 
-  // Iframe do chat
+  // Iframe do chat (tema claro / saúde)
   const iframe = document.createElement('iframe');
   iframe.src = iframeSrc;
   iframe.title = 'Chat de Atendimento';
@@ -61,26 +61,28 @@
   iframe.style.height = '600px';
   iframe.style.maxWidth = 'calc(100vw - 32px)';
   iframe.style.maxHeight = 'calc(100vh - 100px)';
-  iframe.style.border = '1px solid rgba(255, 255, 255, 0.12)';
+  iframe.style.backgroundColor = '#FFFFFF';
+  iframe.style.border = '1px solid #CBE2E4';
   iframe.style.borderRadius = '24px';
-  iframe.style.boxShadow = '0 20px 40px rgba(0, 0, 0, 0.5), 0 0 20px rgba(16, 185, 129, 0.15)';
-  iframe.style.transition = 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)';
+  iframe.style.boxShadow = '0 20px 40px rgba(15, 42, 46, 0.16), 0 4px 12px rgba(14, 116, 144, 0.10)';
+  iframe.style.transition = 'opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.25s ease';
   iframe.style.opacity = '0';
+  iframe.style.visibility = 'hidden';
   iframe.style.pointerEvents = 'none';
   iframe.style.transform = 'scale(0.92) translateY(20px)';
   iframe.style.overflow = 'hidden';
 
-  // Botão flutuante (bolha)
+  // Botão flutuante (bolha azul saúde)
   const button = document.createElement('button');
   button.type = 'button';
   button.setAttribute('aria-label', 'Abrir chat de atendimento');
   button.style.width = '60px';
   button.style.height = '60px';
   button.style.borderRadius = '50%';
-  button.style.backgroundColor = '#10b981';
-  button.style.color = '#0b0f14';
-  button.style.border = 'none';
-  button.style.boxShadow = '0 10px 25px rgba(16, 185, 129, 0.4)';
+  button.style.backgroundColor = '#0E7490';
+  button.style.color = '#FFFFFF';
+  button.style.border = '2px solid #FFFFFF';
+  button.style.boxShadow = '0 10px 25px rgba(14, 116, 144, 0.35)';
   button.style.cursor = 'pointer';
   button.style.display = 'flex';
   button.style.alignItems = 'center';
@@ -112,6 +114,7 @@
   const toggleChat = function () {
     isOpen = !isOpen;
     if (isOpen) {
+      iframe.style.visibility = 'visible';
       iframe.style.opacity = '1';
       iframe.style.pointerEvents = 'auto';
       iframe.style.transform = 'scale(1) translateY(0)';
@@ -119,6 +122,7 @@
       button.style.transform = 'rotate(90deg)';
     } else {
       iframe.style.opacity = '0';
+      iframe.style.visibility = 'hidden';
       iframe.style.pointerEvents = 'none';
       iframe.style.transform = 'scale(0.92) translateY(20px)';
       button.innerHTML = chatIcon;

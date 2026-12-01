@@ -10,7 +10,7 @@ interface ChatInputProps {
 export const ChatInput: React.FC<ChatInputProps> = ({
   onEnviar,
   disabled = false,
-  placeholder = 'Digite como se fosse o cliente...'
+  placeholder = 'Digite sua mensagem...'
 }) => {
   const [texto, setTexto] = useState('');
 
@@ -33,7 +33,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   return (
     <form
       onSubmit={handleSubmit}
-      className="p-3 bg-[#0b0f14] border-t border-white/5 flex items-center gap-2 select-none"
+      className="p-3 bg-white border-t border-[#DCEDEE] flex items-center gap-2 select-none"
     >
       <input
         type="text"
@@ -42,12 +42,12 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         onKeyDown={handleKeyDown}
         disabled={disabled}
         placeholder={placeholder}
-        className="flex-1 bg-[#0f141c] border border-white/10 rounded-full px-5 py-2.5 text-xs text-gray-100 placeholder-gray-500 focus:outline-none focus:border-emerald-500/50 transition disabled:opacity-50"
+        className="flex-1 bg-[#F7FAFA] border border-[#CBE2E4] rounded-full px-5 py-2.5 text-xs text-[#0F2A2E] placeholder-[#64748B] focus:outline-none focus:border-[#0E7490] focus:bg-white transition disabled:opacity-50"
       />
       <button
         type="submit"
         disabled={disabled || !texto.trim()}
-        className="w-10 h-10 rounded-full bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-[#0b0f14] flex items-center justify-center transition disabled:opacity-30 disabled:cursor-not-allowed shrink-0 shadow-lg shadow-emerald-500/20 cursor-pointer"
+        className="w-10 h-10 rounded-full bg-[#0E7490] hover:bg-[#0B5F76] active:scale-95 text-white flex items-center justify-center transition disabled:opacity-35 disabled:cursor-not-allowed shrink-0 shadow-md shadow-sky-900/15 cursor-pointer"
         title="Enviar mensagem"
       >
         <Send className="w-4 h-4 ml-0.5" />

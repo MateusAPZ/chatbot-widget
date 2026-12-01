@@ -32,7 +32,7 @@ function obterHoraAtual(): string {
 export const ChatWidget: React.FC<ChatWidgetProps> = ({
   titulo = 'Bot de atendimento',
   subtitulo = 'online',
-  placeholder = 'Digite como se fosse o cliente...',
+  placeholder = 'Digite sua mensagem...',
   fluxoIdEspecifico = null,
   onFechar,
   isEmbedWidget = false
@@ -239,7 +239,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full w-full bg-[#0b0f14] overflow-hidden text-gray-100 select-none">
+    <div className="flex flex-col h-full w-full bg-[#F7FAFA] overflow-hidden text-[#0F2A2E] select-none">
       {/* Cabeçalho */}
       <ChatHeader
         titulo={titulo}
@@ -252,21 +252,21 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
       {/* Área Central de Mensagens */}
       <div className="flex-1 overflow-y-auto p-4 space-y-3 chat-wallpaper min-h-0">
         {carregando ? (
-          <div className="h-full flex flex-col items-center justify-center gap-3 text-gray-400">
-            <Loader2 className="w-8 h-8 text-emerald-400 animate-spin" />
+          <div className="h-full flex flex-col items-center justify-center gap-3 text-[#475569]">
+            <Loader2 className="w-8 h-8 text-[#0E7490] animate-spin" />
             <p className="text-xs">Iniciando atendimento...</p>
           </div>
         ) : erro ? (
-          <div className="h-full flex flex-col items-center justify-center p-6 text-center text-gray-400 space-y-3">
-            <AlertCircle className="w-10 h-10 text-rose-400/80" />
+          <div className="h-full flex flex-col items-center justify-center p-6 text-center text-[#475569] space-y-3">
+            <AlertCircle className="w-10 h-10 text-rose-600/80" />
             <div className="space-y-1">
-              <p className="text-sm font-medium text-gray-200">Não foi possível iniciar o chat</p>
-              <p className="text-xs text-gray-500 max-w-xs">{erro}</p>
+              <p className="text-sm font-medium text-[#0F2A2E]">Não foi possível iniciar o chat</p>
+              <p className="text-xs text-[#475569] max-w-xs">{erro}</p>
             </div>
             <button
               type="button"
               onClick={() => inicializarChat(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-[#0b0f14] font-medium text-xs rounded-xl transition cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-[#0E7490] hover:bg-[#0B5F76] text-white font-medium text-xs rounded-xl transition cursor-pointer shadow-sm"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Tentar novamente
@@ -281,10 +281,10 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
             {/* Indicador de Digitação do Robô */}
             {digitando && (
               <div className="flex justify-start animate-message-in">
-                <div className="bg-[#1c2433] border border-white/5 px-4 py-3 rounded-2xl rounded-tl-sm flex items-center gap-1.5 shadow-md">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 typing-dot" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 typing-dot" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 typing-dot" />
+                <div className="bg-white border border-[#DCEDEE] px-4 py-3 rounded-2xl rounded-tl-sm flex items-center gap-1.5 shadow-sm">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0E7490] typing-dot" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0E7490] typing-dot" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0E7490] typing-dot" />
                 </div>
               </div>
             )}
